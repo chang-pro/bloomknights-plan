@@ -385,6 +385,32 @@
   .feed-box.khabib-nurmagomedov { border-left-color: #2fae72; } .feed-box.conor-mcgregor { border-left-color: #35c98a; }
   .feed-box.boston { border-left-color: #2f9e5f; } .feed-box.new-york { border-left-color: #e8853d; }
   @media (max-width: 68rem) { body.running .team-intel:not([hidden]) { display: none; } }
+
+  /* ── Deep prediction view (additive): click the Live prediction tile to expand it ── */
+  body.running .readout { cursor: zoom-in; }
+  body.running .readout.expanded {
+    position: fixed; z-index: 40; top: 2rem; right: 2rem; bottom: 2rem; left: auto;
+    display: block; width: min(44rem, calc(100vw - 4rem)); max-height: none;
+    padding: 1.25rem 1.35rem; overflow-y: auto; cursor: default;
+    border-radius: 1.2rem; box-shadow: 0 30px 80px rgba(40,54,94,.35), inset 0 1px 0 rgba(255,255,255,.85);
+    animation: dd-pop .24s var(--ease);
+  }
+  @keyframes dd-pop { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .ro-deep { margin-top: 1rem; }
+  .dd-bar { display: flex; align-items: center; justify-content: space-between; padding-bottom: .5rem; border-bottom: 1px solid rgba(84,94,132,.14); color: #66708f; font: 700 .58rem var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .dd-close { padding: .2rem .5rem; border: 1px solid rgba(84,94,132,.18); border-radius: 999px; cursor: pointer; }
+  .dd-close:hover { background: rgba(255,255,255,.6); }
+  .dd-sec { margin-top: .95rem; }
+  .dd-h { color: #7653ae; font: 700 .56rem var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+  .dd-grid { display: grid; grid-template-columns: max-content 1fr; gap: .24rem .9rem; margin-top: .42rem; }
+  .dd-grid span { color: #66708f; font: 600 .58rem var(--mono); }
+  .dd-grid b { color: var(--ink); font: 600 .62rem var(--mono); }
+  .dd-note { margin-top: .45rem; color: var(--ink-muted); font: .68rem/1.55 "Outfit", ui-sans-serif, sans-serif; }
+  .dd-list { margin: .4rem 0 0; padding-left: 1rem; color: var(--ink-muted); font: .62rem/1.5 var(--mono); }
+  .dd-evi { display: flex; flex-direction: column; gap: .35rem; margin-top: .4rem; }
+  .dd-evi div { padding: .45rem .55rem; border: 1px solid rgba(98,117,174,.13); border-radius: .6rem; background: rgba(255,255,255,.55); color: #48526f; font: .58rem/1.45 var(--mono); }
+  .dd-evi b { color: var(--ink); }
+  .dd-empty { margin-top: .5rem; color: var(--ink-muted); font: .64rem/1.5 var(--mono); }
 </style>
 </head>
 <body>
@@ -493,6 +519,7 @@
           <span><strong>Next trigger</strong> <span id="roTrigger"></span></span>
         </div>
         <div class="ro-disclosure" id="roDisclosure" hidden></div>
+        <div class="ro-deep" id="roDeep" hidden></div>
         <button class="ro-speak" id="speak">🔊 Speak</button>
       </section>
     </aside>
@@ -1754,6 +1781,113 @@ function renderTeamIntel(packKey, { pinned = false } = {}) {
   streamTeamIntel();
 }
 
+// ── Deep prediction view (additive): click the Live prediction tile for the full
+// quantitative breakdown. Every number below is derived client-side from the same
+// insight the tile already shows — nothing is invented, only decomposed.
+let lastDeepInsight = null;
+
+function ddPct(value, digits = 1) { return Number.isFinite(value) ? (value * 100).toFixed(digits) + "%" : "—"; }
+function ddNum(value, digits = 2) { return Number.isFinite(value) ? value.toFixed(digits) : "—"; }
+function ddAmerican(p) {
+  if (!Number.isFinite(p) || p <= 0 || p >= 1) return "—";
+  return p >= .5 ? "-" + Math.round(100 * p / (1 - p)) : "+" + Math.round(100 * (1 - p) / p);
+}
+
+function ddRegimeNote(p, observation) {
+  const where = [observation?.phase, observation?.clock].filter(Boolean).join(" · ");
+  const anchor = where ? ` at ${where}` : "";
+  if (!Number.isFinite(p)) return "";
+  if (p >= .9 || p <= .1) return `The estimate${anchor} sits in the terminal regime: the trailing side needs a sequence of individually unlikely events inside a shrinking time budget, so probability mass accretes to the leader almost monotonically and the market's main residual is tail risk.`;
+  if (p >= .7 || p <= .3) return `The estimate${anchor} is in the drift regime: the leader's advantage compounds through time decay, but a single high-leverage event (a goal, a made three, a takedown) still moves the posterior by double-digit points.`;
+  return `The estimate${anchor} is in the coin-flip regime, where possession-level variance dominates. Sensitivity is maximal here — ∂p/∂event peaks near p = 0.5 — so each discrete game event carries the largest possible probability swing.`;
+}
+
+function ddHtml(insight) {
+  if (!insight?.observation) return `<div class="dd-bar"><span>Deep analysis</span><span class="dd-close">✕ close</span></div><div class="dd-empty">No live read yet — the deep view populates as soon as the model locks an event state.</div>`;
+  const observation = insight.observation;
+  const analysis = insight.analysis;
+  const intel = insight.demo_intelligence;
+  const comparison = insight.comparison;
+  const p = analysis?.primary_probability;
+  const q = Number.isFinite(p) ? 1 - p : NaN;
+  const marketP = insight.market?.probability ?? analysis?.market_probability;
+  const gap = comparison?.gap_percentage_points ?? analysis?.gap_percentage_points ?? (Number.isFinite(p) && Number.isFinite(marketP) ? (p - marketP) * 100 : NaN);
+  const confidence = analysis?.confidence ?? observation?.confidence;
+  const logOdds = Number.isFinite(p) && p > 0 && p < 1 ? Math.log(p / q) : NaN;
+  const entropy = Number.isFinite(p) && p > 0 && p < 1 ? -(p * Math.log2(p) + q * Math.log2(q)) : NaN;
+  const b = Number.isFinite(marketP) && marketP > 0 && marketP < 1 ? (1 / marketP) - 1 : NaN;
+  const kelly = Number.isFinite(b) && Number.isFinite(p) ? (b * p - q) / b : NaN;
+  const ev = Number.isFinite(p) && Number.isFinite(marketP) && marketP > 0 ? (p / marketP) - 1 : NaN;
+  const rows = (pairs) => pairs.filter(([, v]) => v != null && v !== "—" && v !== "").map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("");
+  const factors = intel?.key_factors || analysis?.key_factors || [];
+  const alternates = intel?.alternate_markets || [];
+  const evidence = intel?.evidence || [];
+  const sections = [];
+
+  sections.push(`<div class="dd-bar"><span>Deep analysis · click ✕ or press Esc to collapse</span><span class="dd-close">✕ close</span></div>`);
+  sections.push(`<div class="dd-sec"><div class="dd-h">State read — what the camera established</div><div class="dd-grid">${rows([
+    ["Event", observation.event_name],
+    ["Sport", SPORT_LABEL[observation.sport] || observation.sport],
+    ["Visible score", observation.score_display],
+    ["Phase / clock", [observation.phase, observation.clock].filter(Boolean).join(" · ")],
+    ["Vision confidence", ddPct(observation.confidence)],
+  ])}</div></div>`);
+  if (analysis) {
+    sections.push(`<div class="dd-sec"><div class="dd-h">Model estimate — posterior decomposition</div><div class="dd-grid">${rows([
+      ["Outcome priced", analysis.primary_outcome],
+      ["Win probability", ddPct(p)],
+      ["Fair decimal odds", ddNum(Number.isFinite(p) && p > 0 ? 1 / p : NaN)],
+      ["Fair American line", ddAmerican(p)],
+      ["Log-odds", ddNum(logOdds)],
+      ["Outcome entropy", Number.isFinite(entropy) ? `${ddNum(entropy)} bits (${ddPct(entropy, 0)} of max uncertainty)` : "—"],
+      ["Model confidence", ddPct(confidence)],
+    ])}</div><div class="dd-note">${ddRegimeNote(p, observation)}</div></div>`);
+    sections.push(`<div class="dd-sec"><div class="dd-h">Market comparison — divergence &amp; sizing</div><div class="dd-grid">${rows([
+      ["Market-implied probability", ddPct(marketP)],
+      ["Model − market gap", Number.isFinite(gap) ? `${gap > 0 ? "+" : ""}${Number(gap).toFixed(1)} pts` : "—"],
+      ["Relative mispricing", Number.isFinite(p) && Number.isFinite(marketP) && marketP > 0 ? `${((p - marketP) / marketP * 100).toFixed(1)}% vs quote` : "—"],
+      ["Expected value per unit", Number.isFinite(ev) ? `${ev > 0 ? "+" : ""}${ddPct(ev)}` : "—"],
+      ["Kelly-optimal stake", Number.isFinite(kelly) ? (kelly > 0 ? `${ddPct(kelly)} of bankroll (full Kelly; size ¼–½ in practice)` : "no positive-EV stake at the quoted price") : "—"],
+      ["Market basis", insight.market?.is_mock ? "labeled mock / historical replay quote" : (Number.isFinite(marketP) ? "live quote" : "model-only")],
+    ])}</div><div class="dd-note">A positive gap means the model considers the outcome underpriced relative to the market; the estimate is only actionable when model confidence clears the freshness gate, and replay quotes are for demonstration, not execution.</div></div>`);
+  }
+  if (factors.length) sections.push(`<div class="dd-sec"><div class="dd-h">Key factors in the estimate</div><ul class="dd-list">${factors.map((f) => `<li>${f}</li>`).join("")}</ul></div>`);
+  if (alternates.length) sections.push(`<div class="dd-sec"><div class="dd-h">Adjacent markets priced off the same state</div><div class="dd-grid">${alternates.map((m) => `<span>${m.question || m.outcome}</span><b>${ddPct(m.probability)} · conf ${ddPct(m.confidence)}</b>`).join("")}</div></div>`);
+  const changed = analysis?.what_changed || intel?.what_changed;
+  const trigger = analysis?.next_probability_trigger || intel?.next_probability_trigger;
+  if (changed || trigger) sections.push(`<div class="dd-sec"><div class="dd-h">Dynamics — last move &amp; next trigger</div><div class="dd-grid">${rows([["What moved the number", changed], ["Next trigger to watch", trigger]])}</div></div>`);
+  if (evidence.length) sections.push(`<div class="dd-sec"><div class="dd-h">Evidence stack</div><div class="dd-evi">${evidence.map((e) => `<div><b>${e.provider || ""}${e.label ? " · " + e.label : ""}</b><br>${e.detail || e.query || ""}</div>`).join("")}</div></div>`);
+  sections.push(`<div class="dd-sec"><div class="dd-h">Provenance</div><div class="dd-grid">${rows([
+    ["Intelligence pack", intel?.pack_label],
+    ["Checkpoint", intel?.moment_label],
+    ["Disclosure", intel?.disclosure],
+  ])}</div></div>`);
+  return sections.join("");
+}
+
+function renderDeepDive() { $("roDeep").innerHTML = ddHtml(lastDeepInsight); }
+
+function deepDiveCapture(insight) {
+  lastDeepInsight = insight;
+  if ($("readout").classList.contains("expanded")) renderDeepDive();
+}
+
+function toggleReadoutDeep(force) {
+  const panel = $("readout");
+  const expand = typeof force === "boolean" ? force : !panel.classList.contains("expanded");
+  panel.classList.toggle("expanded", expand);
+  $("roDeep").hidden = !expand;
+  if (expand) renderDeepDive();
+}
+
+$("readout").addEventListener("click", (event) => {
+  if (event.target.closest(".dd-close")) { toggleReadoutDeep(false); return; }
+  if ($("readout").classList.contains("expanded")) return; // expanded: only ✕ or Esc collapse
+  if (event.target.closest("button, a")) return;
+  toggleReadoutDeep(true);
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") toggleReadoutDeep(false); });
+
 function showWebRtcBlocked(message) {
   remoteFeedActive = false;
   updateTheaterState();
@@ -1951,6 +2085,7 @@ function renderInsight(insight) {
   renderTheaterHud(insight);
   renderCheckpoints(intelligence);
   renderTeamIntel(intelligence?.pack_id);
+  deepDiveCapture(insight);
   document.body.classList.add("has-read");
   if (observation.sport) {
     document.body.dataset.detectedSport = SPORT_LABEL[observation.sport] || observation.sport.toUpperCase();

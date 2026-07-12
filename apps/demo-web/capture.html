@@ -283,6 +283,38 @@
   }
   @media (max-width: 640px) { .dock { bottom: max(.85rem, env(safe-area-inset-bottom)); }.connect { min-width: 9.75rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
+  /* ── Team intel side feed (additive): streams cited player facts for the identified event ── */
+  .team-intel { display: none; }
+  body.running .team-intel:not([hidden]) {
+    position: absolute; z-index: 4; top: 1rem; bottom: 1rem; left: 1rem;
+    display: flex; width: clamp(13.5rem, 19vw, 17rem); flex-direction: column; gap: .55rem; padding: .8rem;
+    border: 1px solid rgba(211,239,255,.26); border-radius: 1rem;
+    background: linear-gradient(160deg, rgba(10,20,44,.66), rgba(14,26,54,.5));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 16px 38px rgba(3,13,35,.3);
+    backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+  body.running.ops-mode .team-intel:not([hidden]) { top: 8.6rem; bottom: 3.6rem; }
+  .team-intel-eyebrow { color: rgba(185,231,255,.82); font: 600 .52rem var(--mono); letter-spacing: .15em; text-transform: uppercase; }
+  .team-intel-title { color: #f1faff; font: 700 .82rem "Outfit", ui-sans-serif, sans-serif; letter-spacing: -.02em; }
+  .intel-feed { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: .45rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(148,178,232,.35) transparent; scrollbar-width: thin; }
+  .intel-feed::-webkit-scrollbar { width: .3rem; } .intel-feed::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(148,178,232,.3); }
+  .feed-box { flex: none; padding: .5rem .6rem; border: 1px solid rgba(211,239,255,.14); border-left-width: 3px; border-radius: .62rem; background: rgba(14,28,58,.62); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
+  .feed-box.enter { animation: intel-in .45s var(--ease); }
+  @keyframes intel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .fb-top { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .fb-name { color: #f1faff; font: 600 .72rem "Outfit", ui-sans-serif, sans-serif; }
+  .fb-team { color: rgba(185,231,255,.72); font: 700 .5rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+  .fb-stats { margin-top: .25rem; color: rgba(214,226,255,.88); font: 600 .6rem var(--mono); }
+  .fb-news { color: rgba(214,226,255,.8); font: .58rem/1.42 var(--mono); }
+  .fb-news-who { color: #f1faff; font-weight: 700; }
+  .fb-src { display: inline-block; margin-top: .3rem; color: #8fd0ff; font: .5rem var(--mono); letter-spacing: .04em; text-decoration: none; }
+  .fb-src:hover { text-decoration: underline; }
+  .feed-box.argentina { border-left-color: #75AADB; } .feed-box.france { border-left-color: #4c6fd8; }
+  .feed-box.cleveland { border-left-color: #a3325f; } .feed-box.golden-state { border-left-color: #4a79d0; }
+  .feed-box.new-england { border-left-color: #5a7ba6; } .feed-box.atlanta { border-left-color: #d0455c; }
+  .feed-box.khabib-nurmagomedov { border-left-color: #2fae72; } .feed-box.conor-mcgregor { border-left-color: #35c98a; }
+  .feed-box.boston { border-left-color: #2f9e5f; } .feed-box.new-york { border-left-color: #e8853d; }
+  @media (max-width: 68rem) { body.running .team-intel:not([hidden]) { display: none; } }
 </style>
 </head>
 <body>
@@ -302,6 +334,11 @@
         </div>
         <div class="hud-telemetry" id="hudTelemetry" aria-live="polite"></div>
       </div>
+      <aside class="team-intel" id="teamIntel" hidden aria-label="Team intel: cited player facts">
+        <div class="team-intel-eyebrow">Team intel · cited</div>
+        <div class="team-intel-title" id="teamIntelTitle">Awaiting event lock</div>
+        <div class="intel-feed" id="teamIntelList" aria-live="polite"></div>
+      </aside>
     </div>
   </div>
   <div class="scrim"></div>
@@ -1102,6 +1139,7 @@ function stopDemoFeed({ resetUI = true } = {}) {
   demoRehearsalTimer = null;
   demoRehearsalGeneration += 1;
   demoRehearsalInsight = null;
+  stopTeamIntel();
   if (demoAnimation) cancelAnimationFrame(demoAnimation);
   demoAnimation = null;
   demoStream?.getTracks().forEach((track) => track.stop());
@@ -1190,6 +1228,183 @@ async function cycleDemoRehearsal(intervalMs = DEFAULT_REHEARSAL_INTERVAL_MS) {
   };
   await advance();
   return `BloomKnights four-event rehearsal cycle started at ${Math.round(delay / 1000)} second intervals.`;
+}
+
+// ── Team intel (additive): streams cited player facts for the identified intelligence pack ──
+// Every stat and note carries a working source URL. A new matchup is one more TEAM_INTEL entry
+// in the same shape; renderInsight feeds pack_id in, so live and rehearsal both drive the feed.
+const TEAM_INTEL_BOX_MS = 2_000;
+const TI_WC = "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final";
+const TI_WC_ESPN = "https://www.espn.com/soccer/match/_/gameId/633850/france-argentina";
+const TI_NBAF = "https://en.wikipedia.org/wiki/2016_NBA_Finals";
+const TI_BREF = "https://www.basketball-reference.com/boxscores/201606190GSW.html";
+const TI_SBLI = "https://en.wikipedia.org/wiki/Super_Bowl_LI";
+const TI_UFC = "https://en.wikipedia.org/wiki/UFC_229";
+const TEAM_INTEL = {
+  "world-cup-2022-final": {
+    label: "Argentina vs France · 2022 World Cup Final",
+    roster: [
+      { team: "ARGENTINA", name: "Lionel Messi", pos: "FW · C", stat: "2 goals in the final · Golden Ball", statSrc: TI_WC,
+        news: [{ text: "Golden Ball a record 2nd time — 7 goals, Silver Boot", url: TI_WC }, { text: "Converted his kick in the 4–2 shootout win", url: TI_WC_ESPN }] },
+      { team: "ARGENTINA", name: "Ángel Di María", pos: "FW", stat: "Scored the 2nd (36') · won the opening penalty", statSrc: TI_WC,
+        news: [{ text: "Fouled by Dembélé to win the 23' penalty", url: TI_WC }] },
+      { team: "ARGENTINA", name: "Julián Álvarez", pos: "FW", stat: "4 goals in the tournament", statSrc: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez",
+        news: [{ text: "Semi-final brace vs Croatia at age 22", url: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez" }] },
+      { team: "ARGENTINA", name: "Enzo Fernández", pos: "CM", stat: "FIFA Young Player of the Tournament", statSrc: TI_WC,
+        news: [{ text: "21-yr-old Benfica midfielder who forced his way into the XI", url: "https://en.wikipedia.org/wiki/Enzo_Fern%C3%A1ndez" }] },
+      { team: "ARGENTINA", name: "Emiliano Martínez", pos: "GK", stat: "Golden Glove · shootout save on Coman", statSrc: TI_WC,
+        news: [{ text: "Last-gasp save on Kolo Muani in the 123rd minute", url: TI_WC }] },
+      { team: "FRANCE", name: "Kylian Mbappé", pos: "FW", stat: "Final hat-trick · Golden Boot (8 goals)", statSrc: TI_WC,
+        news: [{ text: "2nd man to score a hat-trick in a World Cup final (after Hurst, 1966)", url: TI_WC }] },
+      { team: "FRANCE", name: "Antoine Griezmann", pos: "AM", stat: "France's playmaker · 3 assists", statSrc: "https://en.wikipedia.org/wiki/Antoine_Griezmann",
+        news: [{ text: "Deep-lying creator through the run to the final", url: "https://en.wikipedia.org/wiki/Antoine_Griezmann" }] },
+      { team: "FRANCE", name: "Olivier Giroud", pos: "FW", stat: "4 goals · France's all-time top scorer", statSrc: "https://en.wikipedia.org/wiki/Olivier_Giroud",
+        news: [{ text: "Overtook Thierry Henry as France's record scorer", url: "https://en.wikipedia.org/wiki/Olivier_Giroud" }] },
+      { team: "FRANCE", name: "Ousmane Dembélé", pos: "FW", stat: "Conceded the opening penalty", statSrc: TI_WC,
+        news: [{ text: "Subbed at half-time as Deschamps reshaped the attack", url: TI_WC_ESPN }] },
+      { team: "FRANCE", name: "Randal Kolo Muani", pos: "FW", stat: "Denied a late winner by Martínez (123')", statSrc: TI_WC,
+        news: [{ text: "Converted France's 4th kick in the shootout", url: TI_WC }] },
+    ],
+  },
+  "nba-finals-2016-game-7": {
+    label: "Cavaliers vs Warriors · 2016 NBA Finals G7",
+    roster: [
+      { team: "CLEVELAND", name: "LeBron James", pos: "SF", stat: "G7 triple-double 27–11–11 · Finals MVP", statSrc: TI_NBAF,
+        news: [{ text: "'The Block' on Iguodala with the game tied 89–89", url: TI_BREF }, { text: "Led both teams in pts, reb, ast, stl & blk for the series", url: TI_NBAF }] },
+      { team: "CLEVELAND", name: "Kyrie Irving", pos: "PG", stat: "Go-ahead 3 over Curry, 53s left", statSrc: TI_NBAF,
+        news: [{ text: "Averaged 27.1 ppg across the Finals", url: TI_NBAF }] },
+      { team: "CLEVELAND", name: "Kevin Love", pos: "PF", stat: "Game-high 14 rebounds in G7", statSrc: TI_BREF,
+        news: [{ text: "Late stop switched onto Curry in the closing minute", url: TI_NBAF }] },
+      { team: "CLEVELAND", name: "Tristan Thompson", pos: "C", stat: "Finals: 10.3 ppg · 10.1 rpg", statSrc: TI_NBAF,
+        news: [{ text: "Anchored the offensive glass all series", url: TI_BREF }] },
+      { team: "GOLDEN STATE", name: "Stephen Curry", pos: "PG", stat: "2015–16: first unanimous MVP in NBA history", statSrc: "https://www.espn.com/nba/story/_/id/15499690/stephen-curry-golden-state-warriors-first-unanimous-most-valuable-player",
+        news: [{ text: "Fouled out of G7 with 4:22 left, 17 pts", url: TI_BREF }] },
+      { team: "GOLDEN STATE", name: "Klay Thompson", pos: "SG", stat: "Finals: 19.6 ppg (14 in G7)", statSrc: TI_NBAF,
+        news: [{ text: "He & Curry shot just 12-of-36 in G7", url: TI_BREF }] },
+      { team: "GOLDEN STATE", name: "Draymond Green", pos: "PF", stat: "G7: 32–15–9, 6-of-8 from three", statSrc: TI_BREF,
+        news: [{ text: "Suspended for G5 with GSW up 3–1", url: TI_NBAF }] },
+      { team: "GOLDEN STATE", name: "Andre Iguodala", pos: "SF", stat: "2015 Finals MVP · victim of 'The Block'", statSrc: TI_NBAF,
+        news: [{ text: "Go-ahead layup blocked by James late in G7", url: TI_BREF }] },
+    ],
+  },
+  "nba-2026-bos-nyk": {
+    label: "Celtics at Knicks · 2025–26",
+    roster: [
+      { team: "BOSTON", name: "Jaylen Brown", pos: "SG", stat: "Career-high 28.7 ppg as the No. 1 option", statSrc: "https://en.wikipedia.org/wiki/Jaylen_Brown",
+        news: [{ text: "First-time All-Star starter · East Player of the Month (Jan 2026)", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" }, { text: "Matched his career-high 50 vs the Clippers", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" }] },
+      { team: "BOSTON", name: "Jayson Tatum", pos: "SF", stat: "21.8 ppg · 10.0 rpg since his Achilles return", statSrc: "https://en.wikipedia.org/wiki/Jayson_Tatum",
+        news: [{ text: "Historically fast return (Mar 6, 2026) from the Achilles rupture suffered at MSG", url: "https://www.nba.com/news/jayson-tatum-expected-debut-vs-mavs" }] },
+      { team: "BOSTON", name: "Derrick White", pos: "SG", stat: "Career-high 16.5 ppg · All-Defensive First Team", statSrc: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)",
+        news: [{ text: "7 blocks vs Utah — tied the NBA single-game record for a guard", url: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)" }] },
+      { team: "BOSTON", name: "Payton Pritchard", pos: "PG", stat: "Career-high 17.0 ppg · 5.2 apg", statSrc: "https://en.wikipedia.org/wiki/Payton_Pritchard",
+        news: [{ text: "Reigning Sixth Man of the Year, now starting — 42 pts vs Cleveland", url: "https://en.wikipedia.org/wiki/Payton_Pritchard" }] },
+      { team: "BOSTON", name: "Neemias Queta", pos: "C", stat: "10.2 ppg · 8.4 rpg · 1.3 bpg in 75 starts", statSrc: "https://en.wikipedia.org/wiki/Neemias_Queta",
+        news: [{ text: "4th in Most Improved voting · 27 & 17 vs Philadelphia", url: "https://en.wikipedia.org/wiki/Neemias_Queta" }] },
+      { team: "NEW YORK", name: "Jalen Brunson", pos: "PG", stat: "26.0 ppg · 6.8 apg, leads the Knicks", statSrc: "https://www.espn.com/nba/player/gamelog/_/id/3934672/jalen-brunson",
+        news: [{ text: "2026 Finals MVP — 45 in the Game 5 clincher, first Knicks title in 53 years", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" }] },
+      { team: "NEW YORK", name: "Karl-Anthony Towns", pos: "C", stat: "20.1 ppg · team-leading 11.9 rpg", statSrc: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns",
+        news: [{ text: "NBA single-postseason plus-minus record (+258) in the title run", url: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns" }] },
+      { team: "NEW YORK", name: "OG Anunoby", pos: "SF", stat: "16.7 ppg on 48.4% · All-Defensive Second Team", statSrc: "https://en.wikipedia.org/wiki/OG_Anunoby",
+        news: [{ text: "Game-winning tip-in capped a record 29-pt Finals comeback", url: "https://en.wikipedia.org/wiki/OG_Anunoby" }] },
+      { team: "NEW YORK", name: "Mikal Bridges", pos: "SF", stat: "All 82 games · 638-game iron-man streak", statSrc: "https://en.wikipedia.org/wiki/Mikal_Bridges",
+        news: [{ text: "With Brunson & Hart, first trio to win an NCAA and NBA title together", url: "https://en.wikipedia.org/wiki/Mikal_Bridges" }] },
+      { team: "NEW YORK", name: "Josh Hart", pos: "SF", stat: "12.0 ppg · 7.4 rpg · 4.8 apg on 50.8%", statSrc: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)",
+        news: [{ text: "Played through nerve damage in his shooting hand all season", url: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)" }] },
+    ],
+  },
+  "super-bowl-li": {
+    label: "Patriots vs Falcons · Super Bowl LI",
+    roster: [
+      { team: "NEW ENGLAND", name: "Tom Brady", pos: "QB", stat: "466 pass yds, 2 TD · Super Bowl MVP", statSrc: TI_SBLI,
+        news: [{ text: "4th Super Bowl MVP; led back from 28–3", url: TI_SBLI }, { text: "Set SB career records for completions & passing yards", url: TI_SBLI }] },
+      { team: "NEW ENGLAND", name: "Julian Edelman", pos: "WR", stat: "Improbable juggling catch · 5 rec, 87 yds", statSrc: TI_SBLI,
+        news: [{ text: "Caught a deflection inches off the turf on the comeback drive", url: TI_SBLI }] },
+      { team: "NEW ENGLAND", name: "James White", pos: "RB", stat: "SB-record 20 pts · 14 receptions", statSrc: TI_SBLI,
+        news: [{ text: "Scored the game-winning TD in overtime", url: TI_SBLI }] },
+      { team: "NEW ENGLAND", name: "Dont'a Hightower", pos: "LB", stat: "Game-turning strip-sack of Matt Ryan", statSrc: TI_SBLI,
+        news: [{ text: "Branch recovered at the ATL 25 to spark the comeback", url: TI_SBLI }] },
+      { team: "ATLANTA", name: "Matt Ryan", pos: "QB", stat: "2016 NFL MVP · 284 yds, 2 TD", statSrc: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards",
+        news: [{ text: "4,944 yds, 38 TD, league-best 117.1 rating in 2016", url: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards" }] },
+      { team: "ATLANTA", name: "Julio Jones", pos: "WR", stat: "4 rec, 87 yds · 2016 First-Team All-Pro", statSrc: TI_SBLI,
+        news: [{ text: "Spectacular sideline grab late in the 4th", url: TI_SBLI }] },
+      { team: "ATLANTA", name: "Devonta Freeman", pos: "RB", stat: "75 rush yds, 1 TD", statSrc: TI_SBLI,
+        news: [{ text: "Added two catches for 46 yards", url: TI_SBLI }] },
+      { team: "ATLANTA", name: "Deion Jones", pos: "LB", stat: "Forced the Blount fumble · 3 INT as a rookie", statSrc: "https://en.wikipedia.org/wiki/Deion_Jones",
+        news: [{ text: "Led the NFL with two pick-sixes in 2016", url: "https://en.wikipedia.org/wiki/Deion_Jones" }] },
+    ],
+  },
+  "ufc-229": {
+    label: "Khabib vs McGregor · UFC 229",
+    roster: [
+      { team: "KHABIB NURMAGOMEDOV", name: "Khabib Nurmagomedov", pos: "Champion", stat: "Entered 26–0 · won by R4 submission", statSrc: TI_UFC,
+        news: [{ text: "Neck-crank submission at R4 3:03 to retain the lightweight title", url: TI_UFC }, { text: "Two-time World Combat Sambo champion; retired 29–0", url: "https://en.wikipedia.org/wiki/Khabib_Nurmagomedov" }] },
+      { team: "CONOR MCGREGOR", name: "Conor McGregor", pos: "Challenger", stat: "First simultaneous two-division UFC champ", statSrc: "https://en.wikipedia.org/wiki/Conor_McGregor",
+        news: [{ text: "Won the lightweight title at UFC 205 over Alvarez", url: "https://en.wikipedia.org/wiki/Conor_McGregor" }, { text: "First MMA bout since Nov 2016, after the Mayweather boxing match", url: TI_UFC }] },
+    ],
+  },
+};
+const TEAM_INTEL_ALIASES = {
+  "soccer": "world-cup-2022-final", "worldcup": "world-cup-2022-final", "world-cup": "world-cup-2022-final", "arg-fra": "world-cup-2022-final",
+  "nba": "nba-finals-2016-game-7", "basketball": "nba-finals-2016-game-7",
+  "bos-nyk": "nba-2026-bos-nyk", "celtics-knicks": "nba-2026-bos-nyk", "nba_2026_07_11_bos_nyk": "nba-2026-bos-nyk",
+  "nfl": "super-bowl-li", "football": "super-bowl-li", "superbowl": "super-bowl-li", "super-bowl": "super-bowl-li",
+  "ufc": "ufc-229", "mma": "ufc-229", "khabib-mcgregor": "ufc-229",
+};
+let teamIntelPack = null;
+let teamIntelQueue = [];
+let teamIntelIndex = 0;
+let teamIntelTimer = null;
+let teamIntelPinned = false;
+
+function stopTeamIntel() {
+  clearInterval(teamIntelTimer);
+  teamIntelTimer = null;
+}
+
+function appendTeamIntelBox(item) {
+  const list = $("teamIntelList");
+  if (!list || !item) return;
+  const teamClass = item.p.team.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  const source = (url) => url ? `<a class="fb-src" href="${url}" target="_blank" rel="noopener">source ↗</a>` : "";
+  const box = document.createElement("div");
+  box.className = `feed-box ${item.kind} ${teamClass} enter`;
+  box.innerHTML = item.kind === "player"
+    ? `<div class="fb-top"><span class="fb-name">${item.p.name}</span><span class="fb-team">${item.p.team} · ${item.p.pos}</span></div><div class="fb-stats">${item.p.stat}</div>${source(item.p.statSrc)}`
+    : `<div class="fb-news"><span class="fb-news-who">${item.p.name}</span> · ${item.text}</div>${source(item.url)}`;
+  list.append(box);
+  list.scrollTop = list.scrollHeight;
+}
+
+function streamTeamIntel() {
+  stopTeamIntel();
+  appendTeamIntelBox(teamIntelQueue[teamIntelIndex++]);
+  teamIntelTimer = setInterval(() => {
+    if (teamIntelIndex >= teamIntelQueue.length) { stopTeamIntel(); return; }
+    appendTeamIntelBox(teamIntelQueue[teamIntelIndex++]);
+  }, TEAM_INTEL_BOX_MS);
+}
+
+function renderTeamIntel(packKey, { pinned = false } = {}) {
+  const normalized = String(packKey ?? "").trim().toLowerCase();
+  const id = TEAM_INTEL[normalized] ? normalized : TEAM_INTEL_ALIASES[normalized];
+  if (!id || (teamIntelPinned && !pinned)) return; // unknown pack, or the feed is pinned via ?event=
+  if (pinned) teamIntelPinned = true;
+  $("teamIntel").hidden = false;
+  if (id === teamIntelPack) { // same event (insight polls every second): only resume a paused stream
+    if (!teamIntelTimer && teamIntelIndex < teamIntelQueue.length) streamTeamIntel();
+    return;
+  }
+  teamIntelPack = id;
+  const pack = TEAM_INTEL[id];
+  $("teamIntelTitle").textContent = pack.label;
+  $("teamIntelList").replaceChildren(); // start empty; one cited box lands every two seconds
+  teamIntelQueue = [];
+  for (const player of pack.roster) {
+    teamIntelQueue.push({ kind: "player", p: player });
+    for (const note of player.news || []) teamIntelQueue.push({ kind: "news", p: player, text: note.text, url: note.url });
+  }
+  teamIntelIndex = 0;
+  streamTeamIntel();
 }
 
 function showWebRtcBlocked(message) {
@@ -1387,6 +1602,7 @@ function renderInsight(insight) {
   renderPipeline(insight);
   renderTheaterHud(insight);
   renderCheckpoints(intelligence);
+  renderTeamIntel(intelligence?.pack_id);
   document.body.classList.add("has-read");
   if (observation.sport) {
     document.body.dataset.detectedSport = SPORT_LABEL[observation.sport] || observation.sport.toUpperCase();
@@ -1503,6 +1719,7 @@ window.bloomDemo = Object.freeze({
   },
   stop: () => { stopDemoFeed(); return "BloomKnights local stream stopped."; },
   sequence: DEMO_REHEARSAL_SEQUENCE,
+  intel: (event) => { renderTeamIntel(event, { pinned: true }); return `Team intel pinned to ${teamIntelPack || "nothing (unknown event)"}.`; },
 });
 $("steps").innerHTML = STEPS.map((step) => "<li>" + step + "</li>").join("");
 $("helpNote").textContent = NOTE;
@@ -1522,6 +1739,9 @@ if (demoMode) {
     }
   }, 0);
 }
+// Optional ?event= pin (e.g. /capture?event=bos-nyk): fixes the team-intel feed to one matchup
+// even if the identified pack differs — used when demo footage stands in for another fixture.
+if (demoParams.get("event")) renderTeamIntel(demoParams.get("event"), { pinned: true });
 setInterval(refreshAnalysis, INSIGHT_POLL_MS);
 setInterval(refreshVideoStats, INSIGHT_POLL_MS);
 if (!demoMode) {

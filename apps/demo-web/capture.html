@@ -1230,9 +1230,11 @@ async function cycleDemoRehearsal(intervalMs = DEFAULT_REHEARSAL_INTERVAL_MS) {
   return `BloomKnights four-event rehearsal cycle started at ${Math.round(delay / 1000)} second intervals.`;
 }
 
-// ── Team intel (additive): streams cited player facts for the identified intelligence pack ──
-// Every stat and note carries a working source URL. A new matchup is one more TEAM_INTEL entry
-// in the same shape; renderInsight feeds pack_id in, so live and rehearsal both drive the feed.
+// ── Team intel (additive): streams cited facts about each team in the identified pack ──
+// Facts are team-level and deliberately independent of the on-screen tracker boxes (the
+// boxes never claim to identify anyone). Every fact carries a working source URL. A new
+// matchup is one more TEAM_INTEL entry; renderInsight feeds pack_id in, so live and
+// rehearsal both drive the feed.
 const TEAM_INTEL_BOX_MS = 2_000;
 const TI_WC = "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final";
 const TI_WC_ESPN = "https://www.espn.com/soccer/match/_/gameId/633850/france-argentina";
@@ -1243,103 +1245,94 @@ const TI_UFC = "https://en.wikipedia.org/wiki/UFC_229";
 const TEAM_INTEL = {
   "world-cup-2022-final": {
     label: "Argentina vs France · 2022 World Cup Final",
-    roster: [
-      { team: "ARGENTINA", name: "Lionel Messi", pos: "FW · C", stat: "2 goals in the final · Golden Ball", statSrc: TI_WC,
-        news: [{ text: "Golden Ball a record 2nd time — 7 goals, Silver Boot", url: TI_WC }, { text: "Converted his kick in the 4–2 shootout win", url: TI_WC_ESPN }] },
-      { team: "ARGENTINA", name: "Ángel Di María", pos: "FW", stat: "Scored the 2nd (36') · won the opening penalty", statSrc: TI_WC,
-        news: [{ text: "Fouled by Dembélé to win the 23' penalty", url: TI_WC }] },
-      { team: "ARGENTINA", name: "Julián Álvarez", pos: "FW", stat: "4 goals in the tournament", statSrc: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez",
-        news: [{ text: "Semi-final brace vs Croatia at age 22", url: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez" }] },
-      { team: "ARGENTINA", name: "Enzo Fernández", pos: "CM", stat: "FIFA Young Player of the Tournament", statSrc: TI_WC,
-        news: [{ text: "21-yr-old Benfica midfielder who forced his way into the XI", url: "https://en.wikipedia.org/wiki/Enzo_Fern%C3%A1ndez" }] },
-      { team: "ARGENTINA", name: "Emiliano Martínez", pos: "GK", stat: "Golden Glove · shootout save on Coman", statSrc: TI_WC,
-        news: [{ text: "Last-gasp save on Kolo Muani in the 123rd minute", url: TI_WC }] },
-      { team: "FRANCE", name: "Kylian Mbappé", pos: "FW", stat: "Final hat-trick · Golden Boot (8 goals)", statSrc: TI_WC,
-        news: [{ text: "2nd man to score a hat-trick in a World Cup final (after Hurst, 1966)", url: TI_WC }] },
-      { team: "FRANCE", name: "Antoine Griezmann", pos: "AM", stat: "France's playmaker · 3 assists", statSrc: "https://en.wikipedia.org/wiki/Antoine_Griezmann",
-        news: [{ text: "Deep-lying creator through the run to the final", url: "https://en.wikipedia.org/wiki/Antoine_Griezmann" }] },
-      { team: "FRANCE", name: "Olivier Giroud", pos: "FW", stat: "4 goals · France's all-time top scorer", statSrc: "https://en.wikipedia.org/wiki/Olivier_Giroud",
-        news: [{ text: "Overtook Thierry Henry as France's record scorer", url: "https://en.wikipedia.org/wiki/Olivier_Giroud" }] },
-      { team: "FRANCE", name: "Ousmane Dembélé", pos: "FW", stat: "Conceded the opening penalty", statSrc: TI_WC,
-        news: [{ text: "Subbed at half-time as Deschamps reshaped the attack", url: TI_WC_ESPN }] },
-      { team: "FRANCE", name: "Randal Kolo Muani", pos: "FW", stat: "Denied a late winner by Martínez (123')", statSrc: TI_WC,
-        news: [{ text: "Converted France's 4th kick in the shootout", url: TI_WC }] },
+    teams: [
+      { team: "ARGENTINA", facts: [
+        { text: "Won a third World Cup — the first since 1986 — beating France 4–2 on penalties after a 3–3 final", url: TI_WC },
+        { text: "Led 2–0 through a Messi penalty (23') and a sweeping Di María counter (36')", url: TI_WC },
+        { text: "Messi scored twice and became the first player to win the Golden Ball twice", url: TI_WC },
+        { text: "Emiliano Martínez won the Golden Glove and made a decisive 123rd-minute save on Kolo Muani", url: TI_WC },
+        { text: "Enzo Fernández was named FIFA Young Player of the Tournament", url: TI_WC },
+        { text: "Julián Álvarez, 22, scored 4 tournament goals including a semi-final brace vs Croatia", url: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez" },
+      ] },
+      { team: "FRANCE", facts: [
+        { text: "Came one kick from repeating as champions — no nation has retained the title since Brazil in 1962", url: TI_WC },
+        { text: "Mbappé scored the first World Cup final hat-trick since 1966 and won the Golden Boot with 8 goals", url: TI_WC },
+        { text: "Erased a 2–0 deficit with two Mbappé goals inside two minutes late in regulation (80', 81')", url: TI_WC_ESPN },
+        { text: "Giroud's 4 goals in Qatar made him France's all-time top scorer, passing Thierry Henry", url: "https://en.wikipedia.org/wiki/Olivier_Giroud" },
+        { text: "Griezmann ran the attack as a deep-lying creator with 3 assists in the tournament", url: "https://en.wikipedia.org/wiki/Antoine_Griezmann" },
+      ] },
     ],
   },
   "nba-finals-2016-game-7": {
     label: "Cavaliers vs Warriors · 2016 NBA Finals G7",
-    roster: [
-      { team: "CLEVELAND", name: "LeBron James", pos: "SF", stat: "G7 triple-double 27–11–11 · Finals MVP", statSrc: TI_NBAF,
-        news: [{ text: "'The Block' on Iguodala with the game tied 89–89", url: TI_BREF }, { text: "Led both teams in pts, reb, ast, stl & blk for the series", url: TI_NBAF }] },
-      { team: "CLEVELAND", name: "Kyrie Irving", pos: "PG", stat: "Go-ahead 3 over Curry, 53s left", statSrc: TI_NBAF,
-        news: [{ text: "Averaged 27.1 ppg across the Finals", url: TI_NBAF }] },
-      { team: "CLEVELAND", name: "Kevin Love", pos: "PF", stat: "Game-high 14 rebounds in G7", statSrc: TI_BREF,
-        news: [{ text: "Late stop switched onto Curry in the closing minute", url: TI_NBAF }] },
-      { team: "CLEVELAND", name: "Tristan Thompson", pos: "C", stat: "Finals: 10.3 ppg · 10.1 rpg", statSrc: TI_NBAF,
-        news: [{ text: "Anchored the offensive glass all series", url: TI_BREF }] },
-      { team: "GOLDEN STATE", name: "Stephen Curry", pos: "PG", stat: "2015–16: first unanimous MVP in NBA history", statSrc: "https://www.espn.com/nba/story/_/id/15499690/stephen-curry-golden-state-warriors-first-unanimous-most-valuable-player",
-        news: [{ text: "Fouled out of G7 with 4:22 left, 17 pts", url: TI_BREF }] },
-      { team: "GOLDEN STATE", name: "Klay Thompson", pos: "SG", stat: "Finals: 19.6 ppg (14 in G7)", statSrc: TI_NBAF,
-        news: [{ text: "He & Curry shot just 12-of-36 in G7", url: TI_BREF }] },
-      { team: "GOLDEN STATE", name: "Draymond Green", pos: "PF", stat: "G7: 32–15–9, 6-of-8 from three", statSrc: TI_BREF,
-        news: [{ text: "Suspended for G5 with GSW up 3–1", url: TI_NBAF }] },
-      { team: "GOLDEN STATE", name: "Andre Iguodala", pos: "SF", stat: "2015 Finals MVP · victim of 'The Block'", statSrc: TI_NBAF,
-        news: [{ text: "Go-ahead layup blocked by James late in G7", url: TI_BREF }] },
+    teams: [
+      { team: "CLEVELAND", facts: [
+        { text: "First team ever to win the Finals from 3–1 down, ending Cleveland's 52-year championship drought", url: TI_NBAF },
+        { text: "LeBron James won unanimous Finals MVP, leading both teams in points, rebounds, assists, steals and blocks", url: TI_NBAF },
+        { text: "LeBron closed Game 7 with a 27–11–11 triple-double and 'The Block' on Iguodala at 89–89", url: TI_BREF },
+        { text: "Kyrie Irving hit the go-ahead three over Curry with 53 seconds left and averaged 27.1 ppg in the series", url: TI_NBAF },
+        { text: "Kevin Love grabbed a game-high 14 rebounds and made the final defensive stand on Curry", url: TI_BREF },
+      ] },
+      { team: "GOLDEN STATE", facts: [
+        { text: "Entered the Finals off an NBA-record 73–9 regular season", url: TI_NBAF },
+        { text: "Stephen Curry had just become the first unanimous MVP in league history", url: "https://www.espn.com/nba/story/_/id/15499690/stephen-curry-golden-state-warriors-first-unanimous-most-valuable-player" },
+        { text: "Draymond Green nearly stole Game 7 with 32 points, 15 rebounds and 9 assists (6-of-8 from three)", url: TI_BREF },
+        { text: "Green's Game 5 suspension opened the door with the series at 3–1", url: TI_NBAF },
+        { text: "Curry and Klay Thompson combined to shoot just 12-of-36 in Game 7; Curry fouled out with 4:22 left", url: TI_BREF },
+      ] },
     ],
   },
   "nba-2026-bos-nyk": {
     label: "Celtics at Knicks · 2025–26",
-    roster: [
-      { team: "BOSTON", name: "Jaylen Brown", pos: "SG", stat: "Career-high 28.7 ppg as the No. 1 option", statSrc: "https://en.wikipedia.org/wiki/Jaylen_Brown",
-        news: [{ text: "First-time All-Star starter · East Player of the Month (Jan 2026)", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" }, { text: "Matched his career-high 50 vs the Clippers", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" }] },
-      { team: "BOSTON", name: "Jayson Tatum", pos: "SF", stat: "21.8 ppg · 10.0 rpg since his Achilles return", statSrc: "https://en.wikipedia.org/wiki/Jayson_Tatum",
-        news: [{ text: "Historically fast return (Mar 6, 2026) from the Achilles rupture suffered at MSG", url: "https://www.nba.com/news/jayson-tatum-expected-debut-vs-mavs" }] },
-      { team: "BOSTON", name: "Derrick White", pos: "SG", stat: "Career-high 16.5 ppg · All-Defensive First Team", statSrc: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)",
-        news: [{ text: "7 blocks vs Utah — tied the NBA single-game record for a guard", url: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)" }] },
-      { team: "BOSTON", name: "Payton Pritchard", pos: "PG", stat: "Career-high 17.0 ppg · 5.2 apg", statSrc: "https://en.wikipedia.org/wiki/Payton_Pritchard",
-        news: [{ text: "Reigning Sixth Man of the Year, now starting — 42 pts vs Cleveland", url: "https://en.wikipedia.org/wiki/Payton_Pritchard" }] },
-      { team: "BOSTON", name: "Neemias Queta", pos: "C", stat: "10.2 ppg · 8.4 rpg · 1.3 bpg in 75 starts", statSrc: "https://en.wikipedia.org/wiki/Neemias_Queta",
-        news: [{ text: "4th in Most Improved voting · 27 & 17 vs Philadelphia", url: "https://en.wikipedia.org/wiki/Neemias_Queta" }] },
-      { team: "NEW YORK", name: "Jalen Brunson", pos: "PG", stat: "26.0 ppg · 6.8 apg, leads the Knicks", statSrc: "https://www.espn.com/nba/player/gamelog/_/id/3934672/jalen-brunson",
-        news: [{ text: "2026 Finals MVP — 45 in the Game 5 clincher, first Knicks title in 53 years", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" }] },
-      { team: "NEW YORK", name: "Karl-Anthony Towns", pos: "C", stat: "20.1 ppg · team-leading 11.9 rpg", statSrc: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns",
-        news: [{ text: "NBA single-postseason plus-minus record (+258) in the title run", url: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns" }] },
-      { team: "NEW YORK", name: "OG Anunoby", pos: "SF", stat: "16.7 ppg on 48.4% · All-Defensive Second Team", statSrc: "https://en.wikipedia.org/wiki/OG_Anunoby",
-        news: [{ text: "Game-winning tip-in capped a record 29-pt Finals comeback", url: "https://en.wikipedia.org/wiki/OG_Anunoby" }] },
-      { team: "NEW YORK", name: "Mikal Bridges", pos: "SF", stat: "All 82 games · 638-game iron-man streak", statSrc: "https://en.wikipedia.org/wiki/Mikal_Bridges",
-        news: [{ text: "With Brunson & Hart, first trio to win an NCAA and NBA title together", url: "https://en.wikipedia.org/wiki/Mikal_Bridges" }] },
-      { team: "NEW YORK", name: "Josh Hart", pos: "SF", stat: "12.0 ppg · 7.4 rpg · 4.8 apg on 50.8%", statSrc: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)",
-        news: [{ text: "Played through nerve damage in his shooting hand all season", url: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)" }] },
+    teams: [
+      { team: "BOSTON", facts: [
+        { text: "Jaylen Brown carried the offense at a career-high 28.7 ppg and made his first All-Star start", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" },
+        { text: "Jayson Tatum made a historically fast return from his ruptured Achilles on March 6, 2026", url: "https://www.nba.com/news/jayson-tatum-expected-debut-vs-mavs" },
+        { text: "Derrick White made All-Defensive First Team and tied the guard record with 7 blocks in a game", url: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)" },
+        { text: "Reigning Sixth Man of the Year Payton Pritchard moved into the starting five at a career-high 17.0 ppg", url: "https://en.wikipedia.org/wiki/Payton_Pritchard" },
+        { text: "Neemias Queta broke out as the starting center — 10.2 ppg, 8.4 rpg, 4th in Most Improved voting", url: "https://en.wikipedia.org/wiki/Neemias_Queta" },
+      ] },
+      { team: "NEW YORK", facts: [
+        { text: "Defending champions — won the 2026 Finals for the franchise's first title in 53 years", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" },
+        { text: "Jalen Brunson leads the team at 26.0 ppg after taking Finals MVP with 45 in the clincher", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" },
+        { text: "Karl-Anthony Towns set an NBA single-postseason plus-minus record (+258) in the title run", url: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns" },
+        { text: "OG Anunoby's Finals tip-in capped a record 29-point comeback against San Antonio", url: "https://en.wikipedia.org/wiki/OG_Anunoby" },
+        { text: "Mikal Bridges has played 638 straight games — the NBA's longest active iron-man streak", url: "https://en.wikipedia.org/wiki/Mikal_Bridges" },
+        { text: "Josh Hart posted 12.0 pts, 7.4 reb and 4.8 ast on 50.8% while playing through a hand injury", url: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)" },
+      ] },
     ],
   },
   "super-bowl-li": {
     label: "Patriots vs Falcons · Super Bowl LI",
-    roster: [
-      { team: "NEW ENGLAND", name: "Tom Brady", pos: "QB", stat: "466 pass yds, 2 TD · Super Bowl MVP", statSrc: TI_SBLI,
-        news: [{ text: "4th Super Bowl MVP; led back from 28–3", url: TI_SBLI }, { text: "Set SB career records for completions & passing yards", url: TI_SBLI }] },
-      { team: "NEW ENGLAND", name: "Julian Edelman", pos: "WR", stat: "Improbable juggling catch · 5 rec, 87 yds", statSrc: TI_SBLI,
-        news: [{ text: "Caught a deflection inches off the turf on the comeback drive", url: TI_SBLI }] },
-      { team: "NEW ENGLAND", name: "James White", pos: "RB", stat: "SB-record 20 pts · 14 receptions", statSrc: TI_SBLI,
-        news: [{ text: "Scored the game-winning TD in overtime", url: TI_SBLI }] },
-      { team: "NEW ENGLAND", name: "Dont'a Hightower", pos: "LB", stat: "Game-turning strip-sack of Matt Ryan", statSrc: TI_SBLI,
-        news: [{ text: "Branch recovered at the ATL 25 to spark the comeback", url: TI_SBLI }] },
-      { team: "ATLANTA", name: "Matt Ryan", pos: "QB", stat: "2016 NFL MVP · 284 yds, 2 TD", statSrc: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards",
-        news: [{ text: "4,944 yds, 38 TD, league-best 117.1 rating in 2016", url: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards" }] },
-      { team: "ATLANTA", name: "Julio Jones", pos: "WR", stat: "4 rec, 87 yds · 2016 First-Team All-Pro", statSrc: TI_SBLI,
-        news: [{ text: "Spectacular sideline grab late in the 4th", url: TI_SBLI }] },
-      { team: "ATLANTA", name: "Devonta Freeman", pos: "RB", stat: "75 rush yds, 1 TD", statSrc: TI_SBLI,
-        news: [{ text: "Added two catches for 46 yards", url: TI_SBLI }] },
-      { team: "ATLANTA", name: "Deion Jones", pos: "LB", stat: "Forced the Blount fumble · 3 INT as a rookie", statSrc: "https://en.wikipedia.org/wiki/Deion_Jones",
-        news: [{ text: "Led the NFL with two pick-sixes in 2016", url: "https://en.wikipedia.org/wiki/Deion_Jones" }] },
+    teams: [
+      { team: "NEW ENGLAND", facts: [
+        { text: "Won 34–28 in overtime after trailing 28–3 — the largest comeback in Super Bowl history", url: TI_SBLI },
+        { text: "Tom Brady threw for a then-record 466 yards and won his 4th Super Bowl MVP", url: TI_SBLI },
+        { text: "James White set Super Bowl records with 14 catches and 20 points, scoring the walk-off TD", url: TI_SBLI },
+        { text: "Hightower's fourth-quarter strip-sack of Matt Ryan turned the game", url: TI_SBLI },
+        { text: "Edelman's juggling catch inches off the turf kept the tying drive alive", url: TI_SBLI },
+      ] },
+      { team: "ATLANTA", facts: [
+        { text: "Led 28–3 midway through the third quarter behind the league's top-scoring offense", url: TI_SBLI },
+        { text: "Matt Ryan was the 2016 NFL MVP — 4,944 yards, 38 TDs, league-best 117.1 rating", url: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards" },
+        { text: "Julio Jones made a spectacular late sideline catch — 4 receptions for 87 yards", url: TI_SBLI },
+        { text: "Devonta Freeman rushed for 75 yards and a touchdown", url: TI_SBLI },
+        { text: "Rookie LB Deion Jones forced the Blount fumble; he led the NFL with two pick-sixes that season", url: "https://en.wikipedia.org/wiki/Deion_Jones" },
+      ] },
     ],
   },
   "ufc-229": {
     label: "Khabib vs McGregor · UFC 229",
-    roster: [
-      { team: "KHABIB NURMAGOMEDOV", name: "Khabib Nurmagomedov", pos: "Champion", stat: "Entered 26–0 · won by R4 submission", statSrc: TI_UFC,
-        news: [{ text: "Neck-crank submission at R4 3:03 to retain the lightweight title", url: TI_UFC }, { text: "Two-time World Combat Sambo champion; retired 29–0", url: "https://en.wikipedia.org/wiki/Khabib_Nurmagomedov" }] },
-      { team: "CONOR MCGREGOR", name: "Conor McGregor", pos: "Challenger", stat: "First simultaneous two-division UFC champ", statSrc: "https://en.wikipedia.org/wiki/Conor_McGregor",
-        news: [{ text: "Won the lightweight title at UFC 205 over Alvarez", url: "https://en.wikipedia.org/wiki/Conor_McGregor" }, { text: "First MMA bout since Nov 2016, after the Mayweather boxing match", url: TI_UFC }] },
+    teams: [
+      { team: "KHABIB NURMAGOMEDOV", facts: [
+        { text: "Entered undefeated at 26–0 and retained the lightweight title by fourth-round submission (3:03)", url: TI_UFC },
+        { text: "Two-time World Combat Sambo champion; would retire undefeated at 29–0", url: "https://en.wikipedia.org/wiki/Khabib_Nurmagomedov" },
+      ] },
+      { team: "CONOR MCGREGOR", facts: [
+        { text: "First fighter to hold UFC titles in two divisions simultaneously", url: "https://en.wikipedia.org/wiki/Conor_McGregor" },
+        { text: "Returned from the Mayweather boxing match — his first MMA bout since November 2016", url: TI_UFC },
+        { text: "The bout sold roughly 2.4 million pay-per-views, a UFC record", url: TI_UFC },
+      ] },
     ],
   },
 };
@@ -1364,13 +1357,13 @@ function stopTeamIntel() {
 function appendTeamIntelBox(item) {
   const list = $("teamIntelList");
   if (!list || !item) return;
-  const teamClass = item.p.team.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  const teamClass = item.team.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
   const source = (url) => url ? `<a class="fb-src" href="${url}" target="_blank" rel="noopener">source ↗</a>` : "";
   const box = document.createElement("div");
   box.className = `feed-box ${item.kind} ${teamClass} enter`;
-  box.innerHTML = item.kind === "player"
-    ? `<div class="fb-top"><span class="fb-name">${item.p.name}</span><span class="fb-team">${item.p.team} · ${item.p.pos}</span></div><div class="fb-stats">${item.p.stat}</div>${source(item.p.statSrc)}`
-    : `<div class="fb-news"><span class="fb-news-who">${item.p.name}</span> · ${item.text}</div>${source(item.url)}`;
+  box.innerHTML = item.kind === "team"
+    ? `<div class="fb-top"><span class="fb-name">${item.team}</span><span class="fb-team">team</span></div>`
+    : `<div class="fb-news"><span class="fb-news-who">${item.team}</span> · ${item.text}</div>${source(item.url)}`;
   list.append(box);
   list.scrollTop = list.scrollHeight;
 }
@@ -1399,9 +1392,9 @@ function renderTeamIntel(packKey, { pinned = false } = {}) {
   $("teamIntelTitle").textContent = pack.label;
   $("teamIntelList").replaceChildren(); // start empty; one cited box lands every two seconds
   teamIntelQueue = [];
-  for (const player of pack.roster) {
-    teamIntelQueue.push({ kind: "player", p: player });
-    for (const note of player.news || []) teamIntelQueue.push({ kind: "news", p: player, text: note.text, url: note.url });
+  for (const side of pack.teams) {
+    teamIntelQueue.push({ kind: "team", team: side.team });
+    for (const fact of side.facts || []) teamIntelQueue.push({ kind: "fact", team: side.team, text: fact.text, url: fact.url });
   }
   teamIntelIndex = 0;
   streamTeamIntel();

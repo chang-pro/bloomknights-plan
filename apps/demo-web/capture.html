@@ -375,6 +375,8 @@
   .fb-stats { margin-top: .25rem; color: rgba(214,226,255,.88); font: 600 .6rem var(--mono); }
   .fb-news { color: rgba(214,226,255,.8); font: .58rem/1.42 var(--mono); }
   .fb-news-who { color: #f1faff; font-weight: 700; }
+  .feed-box.fact { min-height: 7.2rem; } /* roughly eight text lines per info box */
+  .fb-more { margin-top: .32rem; color: rgba(214,226,255,.68); font: .56rem/1.45 var(--mono); }
   .fb-src { display: inline-block; margin-top: .3rem; color: #8fd0ff; font: .5rem var(--mono); letter-spacing: .04em; text-decoration: none; }
   .fb-src:hover { text-decoration: underline; }
   .feed-box.argentina { border-left-color: #75AADB; } .feed-box.france { border-left-color: #4c6fd8; }
@@ -1554,19 +1556,28 @@ const TEAM_INTEL = {
     label: "Argentina vs France · 2022 World Cup Final",
     teams: [
       { team: "ARGENTINA", facts: [
-        { text: "Won a third World Cup — the first since 1986 — beating France 4–2 on penalties after a 3–3 final", url: TI_WC },
-        { text: "Led 2–0 through a Messi penalty (23') and a sweeping Di María counter (36')", url: TI_WC },
-        { text: "Messi scored twice and became the first player to win the Golden Ball twice", url: TI_WC },
-        { text: "Emiliano Martínez won the Golden Glove and made a decisive 123rd-minute save on Kolo Muani", url: TI_WC },
-        { text: "Enzo Fernández was named FIFA Young Player of the Tournament", url: TI_WC },
-        { text: "Julián Álvarez, 22, scored 4 tournament goals including a semi-final brace vs Croatia", url: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez" },
+        { text: "Won a third World Cup — the first since 1986 — beating France 4–2 on penalties after a 3–3 final",
+          more: "Messi opened from the spot in the 23rd minute and Di María swept in the second on a counter. After France forced extra time and Messi restored the lead, Mbappé levelled again from the spot — but Argentina converted all four of their shootout kicks to take the trophy in Lusail.", url: TI_WC },
+        { text: "Messi scored twice and became the first player to win the Golden Ball twice",
+          more: "A penalty in regulation and a poacher's finish in extra time gave him goals in the group stage, round of 16, quarter-final, semi-final and final. He converted his shootout kick too, finishing the tournament with 7 goals and the Silver Boot behind Mbappé.", url: TI_WC },
+        { text: "Emiliano Martínez won the Golden Glove and made a decisive 123rd-minute save on Kolo Muani",
+          more: "With the final seconds of extra time running out he spread himself to block Kolo Muani's point-blank strike — the save that kept the score 3–3. In the shootout he saved Coman's kick and unsettled the rest as Argentina won 4–2.", url: TI_WC },
+        { text: "Enzo Fernández was named FIFA Young Player of the Tournament",
+          more: "The 21-year-old Benfica midfielder began the tournament on the bench, scored his first international goal against Mexico in the group stage, and forced his way into the starting XI for every knockout match including the final.", url: TI_WC },
+        { text: "Julián Álvarez, 22, scored 4 tournament goals including a semi-final brace vs Croatia",
+          more: "Promoted to the starting lineup mid-tournament, he scored against Poland and Australia before his two-goal semi-final, then started the final up front alongside Messi as Argentina's second-highest scorer in Qatar.", url: "https://en.wikipedia.org/wiki/Juli%C3%A1n_%C3%81lvarez" },
       ] },
       { team: "FRANCE", facts: [
-        { text: "Came one kick from repeating as champions — no nation has retained the title since Brazil in 1962", url: TI_WC },
-        { text: "Mbappé scored the first World Cup final hat-trick since 1966 and won the Golden Boot with 8 goals", url: TI_WC },
-        { text: "Erased a 2–0 deficit with two Mbappé goals inside two minutes late in regulation (80', 81')", url: TI_WC_ESPN },
-        { text: "Giroud's 4 goals in Qatar made him France's all-time top scorer, passing Thierry Henry", url: "https://en.wikipedia.org/wiki/Olivier_Giroud" },
-        { text: "Griezmann ran the attack as a deep-lying creator with 3 assists in the tournament", url: "https://en.wikipedia.org/wiki/Antoine_Griezmann" },
+        { text: "Came one kick from repeating as champions — no nation has retained the title since Brazil in 1962",
+          more: "Deschamps' side reached a second consecutive final and, after being outplayed for 80 minutes, twice dragged themselves level from 2–0 and 3–2 down. Only Martínez's shootout saves separated them from back-to-back World Cups.", url: TI_WC },
+        { text: "Mbappé scored the first World Cup final hat-trick since 1966 and won the Golden Boot with 8 goals",
+          more: "A penalty in the 80th, a stunning side-volley in the 81st and another penalty in the 118th made him the first man since Geoff Hurst to score three in a World Cup final. He also converted in the shootout, but still ended on the losing side.", url: TI_WC },
+        { text: "Erased a 2–0 deficit with two Mbappé goals inside two minutes late in regulation",
+          more: "Substitute Kolo Muani won the 80th-minute penalty that started the comeback, and 97 seconds later Mbappé's volley tied a final that had looked over. The rally turned a one-sided match into one of the greatest finals ever played.", url: TI_WC_ESPN },
+        { text: "Giroud's 4 goals in Qatar made him France's all-time top scorer, passing Thierry Henry",
+          more: "His goals against Australia and Poland carried him past Henry's 51 for the national record. He started the final up front but was withdrawn at half-time, with the team 2–0 down, as Deschamps reshaped the attack.", url: "https://en.wikipedia.org/wiki/Olivier_Giroud" },
+        { text: "Griezmann ran the attack as a deep-lying creator with 3 assists in the tournament",
+          more: "Reinvented as a deep playmaker rather than a striker, he was France's chief creator throughout the run to the final before being substituted in the second half as Deschamps chased the game with fresh attackers.", url: "https://en.wikipedia.org/wiki/Antoine_Griezmann" },
       ] },
     ],
   },
@@ -1574,18 +1585,28 @@ const TEAM_INTEL = {
     label: "Cavaliers vs Warriors · 2016 NBA Finals G7",
     teams: [
       { team: "CLEVELAND", facts: [
-        { text: "First team ever to win the Finals from 3–1 down, ending Cleveland's 52-year championship drought", url: TI_NBAF },
-        { text: "LeBron James won unanimous Finals MVP, leading both teams in points, rebounds, assists, steals and blocks", url: TI_NBAF },
-        { text: "LeBron closed Game 7 with a 27–11–11 triple-double and 'The Block' on Iguodala at 89–89", url: TI_BREF },
-        { text: "Kyrie Irving hit the go-ahead three over Curry with 53 seconds left and averaged 27.1 ppg in the series", url: TI_NBAF },
-        { text: "Kevin Love grabbed a game-high 14 rebounds and made the final defensive stand on Curry", url: TI_BREF },
+        { text: "First team ever to win the Finals from 3–1 down, ending Cleveland's 52-year championship drought",
+          more: "No team in Finals history had recovered from 3–1. Cleveland won Games 5 and 6 convincingly, then took Game 7 on the road at Oracle Arena, 93–89, to deliver the city's first major championship since the 1964 Browns.", url: TI_NBAF },
+        { text: "LeBron James won unanimous Finals MVP, leading both teams in points, rebounds, assists, steals and blocks",
+          more: "Across the seven games he topped every player on either roster in all five categories — the first player ever to do that in a Finals — with back-to-back 41-point games in the elimination Games 5 and 6.", url: TI_NBAF },
+        { text: "LeBron closed Game 7 with a 27–11–11 triple-double and 'The Block' on Iguodala at 89–89",
+          more: "With just under two minutes left and the game tied, he chased down Iguodala's fast-break layup and pinned it against the backboard — the defining defensive play of his career — then finished off the triple-double in the decider.", url: TI_BREF },
+        { text: "Kyrie Irving hit the go-ahead three over Curry with 53 seconds left and averaged 27.1 ppg in the series",
+          more: "After nearly a minute of dribbling at the top, he rose over the MVP for a step-back three and a 92–89 lead — the shot that decided the championship. He had 26 points in Game 7 and 41 in the Game 5 stay-alive win.", url: TI_BREF },
+        { text: "Kevin Love grabbed a game-high 14 rebounds and made the final defensive stand on Curry",
+          more: "Switched onto the MVP on the last meaningful possession, he stayed in front through several dribble moves and forced a missed three. His 14 boards led everyone on the floor in Game 7.", url: TI_BREF },
       ] },
       { team: "GOLDEN STATE", facts: [
-        { text: "Entered the Finals off an NBA-record 73–9 regular season", url: TI_NBAF },
-        { text: "Stephen Curry had just become the first unanimous MVP in league history", url: "https://www.espn.com/nba/story/_/id/15499690/stephen-curry-golden-state-warriors-first-unanimous-most-valuable-player" },
-        { text: "Draymond Green nearly stole Game 7 with 32 points, 15 rebounds and 9 assists (6-of-8 from three)", url: TI_BREF },
-        { text: "Green's Game 5 suspension opened the door with the series at 3–1", url: TI_NBAF },
-        { text: "Curry and Klay Thompson combined to shoot just 12-of-36 in Game 7; Curry fouled out with 4:22 left", url: TI_BREF },
+        { text: "Entered the Finals off an NBA-record 73–9 regular season",
+          more: "They broke the 1996 Bulls' 72-win record and led this series 3–1 with two chances to close at home. The Game 7 loss made them the first team to lose a Finals after holding a 3–1 lead.", url: TI_NBAF },
+        { text: "Stephen Curry had just become the first unanimous MVP in league history",
+          more: "He swept all 131 first-place votes after a season of 30.1 points per game and a record 402 three-pointers. In Game 7 he shot 6-of-19 for 17 points and missed a late go-ahead three over Love.", url: "https://www.espn.com/nba/story/_/id/15499690/stephen-curry-golden-state-warriors-first-unanimous-most-valuable-player" },
+        { text: "Draymond Green nearly stole Game 7 with 32 points, 15 rebounds and 9 assists (6-of-8 from three)",
+          more: "The near-triple-double was the best game of his career on the biggest stage: he kept Golden State in front through three quarters almost single-handedly while the backcourt struggled to score.", url: TI_BREF },
+        { text: "Green's Game 5 suspension opened the door with the series at 3–1",
+          more: "An accumulated flagrant-foul point triggered an automatic one-game ban — at home, with a chance to clinch. Cleveland won that night behind twin 41-point games from James and Irving, and the series turned.", url: TI_NBAF },
+        { text: "Curry and Klay Thompson combined to shoot just 12-of-36 in Game 7",
+          more: "The Splash Brothers never found their range in the decider — Klay had 14 points and Curry 17 — as Cleveland's switching defense held the highest-scoring team in the league to 89 points at home.", url: TI_BREF },
       ] },
     ],
   },
@@ -1593,19 +1614,30 @@ const TEAM_INTEL = {
     label: "Celtics at Knicks · 2025–26",
     teams: [
       { team: "BOSTON", facts: [
-        { text: "Jaylen Brown carried the offense at a career-high 28.7 ppg and made his first All-Star start", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" },
-        { text: "Jayson Tatum made a historically fast return from his ruptured Achilles on March 6, 2026", url: "https://www.nba.com/news/jayson-tatum-expected-debut-vs-mavs" },
-        { text: "Derrick White made All-Defensive First Team and tied the guard record with 7 blocks in a game", url: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)" },
-        { text: "Reigning Sixth Man of the Year Payton Pritchard moved into the starting five at a career-high 17.0 ppg", url: "https://en.wikipedia.org/wiki/Payton_Pritchard" },
-        { text: "Neemias Queta broke out as the starting center — 10.2 ppg, 8.4 rpg, 4th in Most Improved voting", url: "https://en.wikipedia.org/wiki/Neemias_Queta" },
+        { text: "Jaylen Brown carried the offense at a career-high 28.7 ppg and made his first All-Star start",
+          more: "With Tatum rehabbing for most of the season, Brown became the clear No. 1 option: East Player of the Month in January at 29.2 a game, six triple-doubles on the year, and a 50-point night against the Clippers that matched his career high.", url: "https://en.wikipedia.org/wiki/Jaylen_Brown" },
+        { text: "Jayson Tatum made a historically fast return from his ruptured Achilles on March 6, 2026",
+          more: "He ruptured the right Achilles against the Knicks at MSG in the May 2025 playoffs and made it back in about ten months, posting 15 points, 12 rebounds and 7 assists in his return against Dallas. Since coming back: 21.8 points and 10.0 boards a game.", url: "https://www.nba.com/news/jayson-tatum-expected-debut-vs-mavs" },
+        { text: "Derrick White made All-Defensive First Team and tied the guard record with 7 blocks in a game",
+          more: "A career year on both ends: personal bests of 16.5 points and 5.4 assists with 1.3 blocks a night, his first All-Defensive First Team selection, the league's Sportsmanship Award, and a seven-block game against Utah in December.", url: "https://en.wikipedia.org/wiki/Derrick_White_(basketball)" },
+        { text: "Reigning Sixth Man of the Year Payton Pritchard moved into the starting five at a career-high 17.0 ppg",
+          more: "After Holiday's departure and Tatum's injury he stepped into the first unit for a career-high 50 starts, adding 5.2 assists a game and a 42-point explosion against Cleveland on 15-of-22 shooting in November.", url: "https://en.wikipedia.org/wiki/Payton_Pritchard" },
+        { text: "Neemias Queta broke out as the starting center — 10.2 ppg, 8.4 rpg, 4th in Most Improved voting",
+          more: "Career highs across the board in 75 starts, with 1.3 blocks a game, a 27-point, 17-rebound night against Philadelphia, and a standout EuroBasket for Portugal the summer before — 23 and 18 in his tournament debut.", url: "https://en.wikipedia.org/wiki/Neemias_Queta" },
       ] },
       { team: "NEW YORK", facts: [
-        { text: "Defending champions — won the 2026 Finals for the franchise's first title in 53 years", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" },
-        { text: "Jalen Brunson leads the team at 26.0 ppg after taking Finals MVP with 45 in the clincher", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" },
-        { text: "Karl-Anthony Towns set an NBA single-postseason plus-minus record (+258) in the title run", url: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns" },
-        { text: "OG Anunoby's Finals tip-in capped a record 29-point comeback against San Antonio", url: "https://en.wikipedia.org/wiki/OG_Anunoby" },
-        { text: "Mikal Bridges has played 638 straight games — the NBA's longest active iron-man streak", url: "https://en.wikipedia.org/wiki/Mikal_Bridges" },
-        { text: "Josh Hart posted 12.0 pts, 7.4 reb and 4.8 ast on 50.8% while playing through a hand injury", url: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)" },
+        { text: "Defending champions — won the 2026 Finals for the franchise's first title in 53 years",
+          more: "Mike Brown's first season in charge ended 53–29 and with a 4–1 Finals win over San Antonio — the Knicks' first championship since 1973, sealed in Game 5 at Madison Square Garden.", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" },
+        { text: "Jalen Brunson leads the team at 26.0 ppg after taking Finals MVP with 45 in the clincher",
+          more: "The Finals MVP averaged 32.6 in the championship series and dropped 45 in the Game 5 clincher. This season he's again the engine — 26.0 points and 6.8 assists — with a third straight All-NBA Second Team and a second straight All-Star start.", url: "https://en.wikipedia.org/wiki/Jalen_Brunson" },
+        { text: "Karl-Anthony Towns set an NBA single-postseason plus-minus record (+258) in the title run",
+          more: "A sixth All-Star season at 20.1 points and a team-high 11.9 rebounds. He also became just the sixth player in league history to reach 15,000 points, 7,000 rebounds and 2,000 assists before turning 30.", url: "https://en.wikipedia.org/wiki/Karl-Anthony_Towns" },
+        { text: "OG Anunoby's Finals tip-in capped a record 29-point comeback against San Antonio",
+          more: "His Game 4 tip-in finished the largest comeback in Finals history. He backed it up with an All-Defensive Second Team season at 16.7 a game on 48.4% shooting, after averaging 20.1 in the playoffs on record-setting efficiency.", url: "https://en.wikipedia.org/wiki/OG_Anunoby" },
+        { text: "Mikal Bridges has played 638 straight games — the NBA's longest active iron-man streak",
+          more: "He has still never missed a game in his NBA career — all 82 again this season at 14.4 points on 49% shooting. With Brunson and Hart he's part of the first trio to win both an NCAA title (Villanova) and an NBA title together.", url: "https://en.wikipedia.org/wiki/Mikal_Bridges" },
+        { text: "Josh Hart posted 12.0 pts, 7.4 reb and 4.8 ast on 50.8% while playing through a hand injury",
+          more: "The glue of the champions played through nerve damage in his shooting hand after July 2025 finger surgery, and still filled every column — including a playoff career-high 26 points in the East Finals against Cleveland.", url: "https://en.wikipedia.org/wiki/Josh_Hart_(basketball)" },
       ] },
     ],
   },
@@ -1613,18 +1645,28 @@ const TEAM_INTEL = {
     label: "Patriots vs Falcons · Super Bowl LI",
     teams: [
       { team: "NEW ENGLAND", facts: [
-        { text: "Won 34–28 in overtime after trailing 28–3 — the largest comeback in Super Bowl history", url: TI_SBLI },
-        { text: "Tom Brady threw for a then-record 466 yards and won his 4th Super Bowl MVP", url: TI_SBLI },
-        { text: "James White set Super Bowl records with 14 catches and 20 points, scoring the walk-off TD", url: TI_SBLI },
-        { text: "Hightower's fourth-quarter strip-sack of Matt Ryan turned the game", url: TI_SBLI },
-        { text: "Edelman's juggling catch inches off the turf kept the tying drive alive", url: TI_SBLI },
+        { text: "Won 34–28 in overtime after trailing 28–3 — the largest comeback in Super Bowl history",
+          more: "Down 25 midway through the third quarter, New England scored 31 unanswered points: two touchdowns with two-point conversions to force the first overtime in Super Bowl history, then a walk-off touchdown drive to win it.", url: TI_SBLI },
+        { text: "Tom Brady threw for a then-record 466 yards and won his 4th Super Bowl MVP",
+          more: "43-of-62 passing — both Super Bowl records at the time — with two touchdowns, while setting career Super Bowl records for completions, attempts and passing yards. His fourth MVP broke the tie with Joe Montana.", url: TI_SBLI },
+        { text: "James White set Super Bowl records with 14 catches and 20 points, scoring the walk-off TD",
+          more: "The 14 receptions (for 110 yards) set a Super Bowl record, and his three touchdowns plus a two-point conversion made 20 points — also a record. His two-yard plunge in overtime ended the game.", url: TI_SBLI },
+        { text: "Hightower's fourth-quarter strip-sack of Matt Ryan turned the game",
+          more: "Blitzing off Ryan's blind side, he knocked the ball loose at the Atlanta 25 with the Falcons still up two scores. Alan Branch recovered, the offense cashed it in, and the comeback suddenly had a short field to work with.", url: TI_SBLI },
+        { text: "Edelman's juggling catch inches off the turf kept the tying drive alive",
+          more: "The signature play of the rally: a tipped ball ricocheted off Alford's leg into a scrum of three defenders, and Edelman clutched it a centimeter off the turf. Replay upheld the catch, and New England tied it four plays later.", url: TI_SBLI },
       ] },
       { team: "ATLANTA", facts: [
-        { text: "Led 28–3 midway through the third quarter behind the league's top-scoring offense", url: TI_SBLI },
-        { text: "Matt Ryan was the 2016 NFL MVP — 4,944 yards, 38 TDs, league-best 117.1 rating", url: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards" },
-        { text: "Julio Jones made a spectacular late sideline catch — 4 receptions for 87 yards", url: TI_SBLI },
-        { text: "Devonta Freeman rushed for 75 yards and a touchdown", url: TI_SBLI },
-        { text: "Rookie LB Deion Jones forced the Blount fumble; he led the NFL with two pick-sixes that season", url: "https://en.wikipedia.org/wiki/Deion_Jones" },
+        { text: "Led 28–3 midway through the third quarter behind the league's top-scoring offense",
+          more: "The NFL's No. 1 scoring offense built the 25-point lead on two Ryan touchdown throws, a Freeman run and Alford's 82-yard pick-six of Brady. Win probability models had them above 99% at the peak.", url: TI_SBLI },
+        { text: "Matt Ryan was the 2016 NFL MVP — 4,944 yards, 38 TDs, league-best 117.1 rating",
+          more: "The MVP and Offensive Player of the Year threw 38 touchdowns against just seven interceptions in the regular season, then went a razor-sharp 17-of-23 for 284 yards and two scores in the Super Bowl itself.", url: "https://www.espn.com/nfl/story/_/id/18621817/matt-ryan-atlanta-falcons-wins-nfl-mvp-offensive-player-year-awards" },
+        { text: "Julio Jones made a spectacular late sideline catch — 4 receptions for 87 yards",
+          more: "His toe-tapping grab along the right sideline in the fourth quarter looked like the play that would ice the title — a First-Team All-Pro season (83 catches, 1,409 yards) distilled into one catch. A sack and penalty pushed Atlanta out of field-goal range anyway.", url: TI_SBLI },
+        { text: "Devonta Freeman rushed for 75 yards and a touchdown",
+          more: "He scored the game's opening touchdown and averaged nearly seven yards a carry on 11 attempts, adding two catches for 46 yards as the engine of the early blowout.", url: TI_SBLI },
+        { text: "Rookie LB Deion Jones forced the Blount fumble; he led the NFL with two pick-sixes that season",
+          more: "The rookie stripped LeGarrette Blount early in the second quarter to set up Atlanta's second touchdown. His debut season: 108 tackles, three interceptions, a league-leading two pick-sixes, and a PFWA All-Rookie Team selection.", url: "https://en.wikipedia.org/wiki/Deion_Jones" },
       ] },
     ],
   },
@@ -1632,13 +1674,16 @@ const TEAM_INTEL = {
     label: "Khabib vs McGregor · UFC 229",
     teams: [
       { team: "KHABIB NURMAGOMEDOV", facts: [
-        { text: "Entered undefeated at 26–0 and retained the lightweight title by fourth-round submission (3:03)", url: TI_UFC },
-        { text: "Two-time World Combat Sambo champion; would retire undefeated at 29–0", url: "https://en.wikipedia.org/wiki/Khabib_Nurmagomedov" },
+        { text: "Entered undefeated at 26–0 and retained the lightweight title by fourth-round submission (3:03)",
+          more: "He took McGregor down in the second round and controlled him from top position for long stretches, even dropping him standing in the third, before taking the back and finishing a neck crank at 3:03 of round four to move to 27–0.", url: TI_UFC },
+        { text: "Two-time World Combat Sambo champion; would retire undefeated at 29–0",
+          more: "The Dagestani won World Combat Sambo titles in 2009 and 2010 before bringing that smothering grappling style to the UFC. He defended the belt against Poirier and Gaethje after this fight and retired in 2020 with a perfect 29–0 record.", url: "https://en.wikipedia.org/wiki/Khabib_Nurmagomedov" },
       ] },
       { team: "CONOR MCGREGOR", facts: [
-        { text: "First fighter to hold UFC titles in two divisions simultaneously", url: "https://en.wikipedia.org/wiki/Conor_McGregor" },
-        { text: "Returned from the Mayweather boxing match — his first MMA bout since November 2016", url: TI_UFC },
-        { text: "The bout sold roughly 2.4 million pay-per-views, a UFC record", url: TI_UFC },
+        { text: "First fighter to hold UFC titles in two divisions simultaneously",
+          more: "He knocked out Eddie Alvarez at UFC 205 in November 2016 to add the lightweight belt to his featherweight title — the first simultaneous two-division champion in UFC history — before stepping away from MMA.", url: "https://en.wikipedia.org/wiki/Conor_McGregor" },
+        { text: "Returned from the Mayweather boxing match — his first MMA bout since November 2016",
+          more: "After the August 2017 boxing crossover against Floyd Mayweather (a 10th-round TKO loss), this was his first MMA fight in almost two years. The grudge match drew roughly 2.4 million pay-per-view buys — a UFC record.", url: TI_UFC },
       ] },
     ],
   },
@@ -1672,7 +1717,7 @@ function appendTeamIntelBox(item) {
   box.className = `feed-box ${item.kind} ${teamClass} enter`;
   box.innerHTML = item.kind === "team"
     ? `<div class="fb-top"><span class="fb-name">${item.team}</span><span class="fb-team">team</span></div>`
-    : `<div class="fb-news"><span class="fb-news-who">${item.team}</span> · ${item.text}</div>${source(item.url)}`;
+    : `<div class="fb-news"><span class="fb-news-who">${item.team}</span> · ${item.text}</div>${item.more ? `<div class="fb-more">${item.more}</div>` : ""}${source(item.url)}`;
   list.append(box);
   list.scrollTop = list.scrollHeight;
 }
@@ -1703,7 +1748,7 @@ function renderTeamIntel(packKey, { pinned = false } = {}) {
   teamIntelQueue = [];
   for (const side of pack.teams) {
     teamIntelQueue.push({ kind: "team", team: side.team });
-    for (const fact of side.facts || []) teamIntelQueue.push({ kind: "fact", team: side.team, text: fact.text, url: fact.url });
+    for (const fact of side.facts || []) teamIntelQueue.push({ kind: "fact", team: side.team, text: fact.text, more: fact.more, url: fact.url });
   }
   teamIntelIndex = 0;
   streamTeamIntel();

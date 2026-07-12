@@ -39,8 +39,9 @@ The backend, not the UI, owns stream-switch decisions.
 | New model result | Playback action |
 |---|---|
 | First exact, ready, calibrated event A | Load A and seek once to its detected checkpoint. |
+| Event A identified at ≥70%, but visible state is between checkpoints | Load A immediately, interpolate a seek from phase/clock, and show a labeled point-in-time estimate from the archived probability timeline. |
 | Event A again at any later or earlier checkpoint | No source change and no seek. A continues naturally. |
-| Pending, ambiguous, low-confidence, unsupported event | Keep the current video unchanged. |
+| Below 70%, ambiguous, or unsupported event | Keep the current video unchanged. |
 | Analysis stopped or detector disconnected | Keep the current video unchanged. |
 | Exact, ready, calibrated event B | Load B offscreen; when it can play, replace A and seek once. |
 | B fails to load | Keep A visible and report the failure. |
@@ -71,7 +72,7 @@ For every checkpoint, set:
 
 `anchor_media_seconds` is the exact frame corresponding to the checkpoint. `playback_start_seconds` is normally one to three seconds earlier so the transition has context. The UFC edit is the one explicit best-available exception: it starts after Round 1 movement begins, so the opening target starts at `0.0` and records that its first visible clock is `4:57`. Also fill `source.duration_seconds` and `source.expected_sha256`; if the file changes, recalibrate its offsets.
 
-Until a checkpoint is calibrated, the detector may identify it and the API will report a candidate, but it will not issue a playback revision. This is deliberate: showing the correct game at the wrong moment would make the demo less credible.
+Once the exact indexed event is at least 70% confident, an in-between score issues an `approximate_event_sync` revision derived from the visible period and clock. The same point on the complete archived timeline provides an interpolated model and mock-market probability. This switches to the correct broadcast immediately and keeps the prediction continuous; it is labeled as a historical, point-in-time estimate and never substitutes the known final result for an earlier state.
 
 ## Backend contract
 

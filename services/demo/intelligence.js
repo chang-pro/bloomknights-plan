@@ -25,6 +25,7 @@ const PACKS = PACK_FILES.map((name) =>
 
 const MIN_VISION_CONFIDENCE = 0.55;
 const MIN_DETERMINISTIC_CONFIDENCE = 0.72;
+const MIN_STREAM_SWITCH_CONFIDENCE = 0.70;
 const MIN_MOMENT_SCORE = 4;
 const MIN_MOMENT_MARGIN = 0.75;
 const UNKNOWN_TEXT = new Set(["", "unknown", "unidentified", "n a", "na", "none", "null"]);
@@ -218,8 +219,9 @@ function canonicalPhase(value, sport) {
   if (sport === "basketball" || sport === "american_football") {
     if (/\b(?:half time|halftime|end q?2|end 2q)\b/.test(phase)) return "halftime";
     const quarter = phase.match(/\b(?:q|quarter|qtr)\s*([1-5])\b/) ??
-      phase.match(/\b([1-5])\s*(?:q|quarter|qtr)\b/);
+      phase.match(/\b([1-5])(?:st|nd|rd|th)?\s*(?:q|quarter|qtr)\b/);
     if (quarter) return `q${quarter[1]}`;
+    if (/\b(?:ot|overtime)\b/.test(phase)) return "q5";
   }
   if (sport === "mma") {
     const round = phase.match(/\b(?:round|rd|rnd|r)\s*([1-5])\b/);
@@ -324,6 +326,144 @@ function selectMoment(pack, observation, previous) {
   return { ...best, status: "ready", reason: null };
 }
 
+function phaseNumber(values, sport) {
+  for (const value of values) {
+    const phase = canonicalPhase(value, sport);
+    const match = sport === "mma"
+      ? phase.match(/^round ([1-5])$/)
+      : phase.match(/^q([1-5])$/);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+function timelineProgress(sport, phaseValues, clockValue) {
+  const remaining = typeof clockValue === "number" ? clockValue : clockSeconds(clockValue);
+  if (remaining == null) return null;
+  if (sport === "soccer") return remaining;
+  const period = phaseNumber(phaseValues, sport);
+  if (!period) return null;
+  const periodSeconds = sport === "mma" ? 300 : sport === "american_football" ? 900 : 720;
+  return (period - 1) * periodSeconds + Math.max(0, periodSeconds - remaining);
+}
+
+function clamp(value, minimum = 0, maximum = 1) {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
+function roundedProbability(value) {
+  return Number(clamp(value).toFixed(4));
+}
+
+function historicalTimelineMoment(pack, observation) {
+  const observedProgress = timelineProgress(pack.sport, [observation?.phase], observation?.clock);
+  if (!Number.isFinite(observedProgress)) return null;
+
+  const anchors = pack.moments
+    .map((moment, index) => ({
+      moment,
+      index,
+      progress: timelineProgress(pack.sport, moment.phase_tokens ?? [], moment.clock_seconds),
+    }))
+    .filter((entry) => Number.isFinite(entry.progress))
+    .sort((left, right) => left.progress - right.progress);
+  if (!anchors.length) return null;
+
+  let left = anchors[0];
+  let right = anchors[0];
+  for (const anchor of anchors) {
+    if (anchor.progress <= observedProgress) left = anchor;
+    if (anchor.progress >= observedProgress) {
+      right = anchor;
+      break;
+    }
+    right = anchor;
+  }
+  const span = right.progress - left.progress;
+  const ratio = span > 0 ? clamp((observedProgress - left.progress) / span) : 0;
+  const nearest = ratio < 0.5 ? left : right;
+  const interpolate = (field) => Number(left.moment[field]) +
+    ratio * (Number(right.moment[field]) - Number(left.moment[field]));
+  const phase = String(observation?.phase ?? "Replay").trim();
+  const clock = String(observation?.clock ?? "").trim();
+
+  return {
+    ...nearest.moment,
+    id: null,
+    label: `${phase}${clock ? ` ${clock}` : ""} · historical timeline estimate`,
+    model_probability: roundedProbability(interpolate("model_probability")),
+    market_probability: roundedProbability(interpolate("market_probability")),
+    confidence: roundedProbability(Math.min(
+      Number(left.moment.confidence ?? 0),
+      Number(right.moment.confidence ?? 0)
+    ) * 0.95),
+    summary: `Backtested point-in-time estimate between “${left.moment.label}” and “${right.moment.label}”. The visible phase and clock set the position on the archived probability timeline; the final result is not injected into this estimate.`,
+    what_changed: `The visible broadcast moved between the archived “${left.moment.label}” and “${right.moment.label}” states.`,
+    next_trigger: right.progress > observedProgress
+      ? `Recalculate at the next archived state: ${right.moment.label}.`
+      : "Recalculate when the visible score, phase, or clock changes.",
+    key_factors: [
+      `Visible state: ${phase}${clock ? ` ${clock}` : ""}`,
+      "Interpolated from the complete archived replay timeline",
+      "Point-in-time estimate; final-result leakage is disabled",
+      ...(nearest.moment.key_factors ?? []),
+    ].slice(0, 6),
+    timeline_interpolation: {
+      left_anchor_id: left.moment.id,
+      right_anchor_id: right.moment.id,
+      ratio: Number(ratio.toFixed(4)),
+      observed_progress: observedProgress,
+    },
+  };
+}
+
+function approximatePlaybackTarget(pack, observation) {
+  const targets = pack.moments
+    .map((moment) => ({ moment, target: getDemoPlaybackTarget(pack.id, moment.id) }))
+    .filter(({ target }) => target?.calibrated);
+  const base = targets[0]?.target;
+  if (!base) return null;
+  const observedProgress = timelineProgress(pack.sport, [observation?.phase], observation?.clock);
+  const anchors = targets
+    .map(({ moment, target }) => ({
+      progress: timelineProgress(pack.sport, moment.phase_tokens ?? [], moment.clock_seconds),
+      media: target.anchor_media_seconds,
+    }))
+    .filter((point) => Number.isFinite(point.progress) && Number.isFinite(point.media))
+    .sort((left, right) => left.progress - right.progress);
+
+  let anchor = 0;
+  if (Number.isFinite(observedProgress) && anchors.length > 0) {
+    let left = anchors[0];
+    let right = anchors[1] ?? left;
+    for (let index = 1; index < anchors.length; index += 1) {
+      if (observedProgress <= anchors[index].progress) {
+        right = anchors[index];
+        left = anchors[index - 1];
+        break;
+      }
+      left = anchors[index];
+      right = anchors[index];
+    }
+    if (observedProgress < anchors[0].progress && anchors.length > 1) {
+      left = anchors[0];
+      right = anchors[1];
+    }
+    const span = right.progress - left.progress;
+    const ratio = span > 0 ? (observedProgress - left.progress) / span : 0;
+    anchor = Math.max(0, left.media + ratio * (right.media - left.media));
+  }
+  return {
+    ...base,
+    moment_id: null,
+    match_mode: "approximate_event_sync",
+    anchor_media_seconds: anchor,
+    playback_start_seconds: Math.max(0, anchor - 2.5),
+    available_in_media: true,
+    calibrated: true,
+  };
+}
+
 function detectedFocus(pack, observation, basis) {
   const names = primaryParticipantNames(observation);
   const matched = names.find((name) =>
@@ -373,20 +513,29 @@ export function selectDemoIntelligence(observation, { previous = null } = {}) {
   const { moment, index, score } = selection;
   const focus = detectedFocus(pack, observation, match.basis);
   const checkpointReady = Boolean(moment) && selection.status !== "pending";
-  const deterministicReady = match.deterministic && checkpointReady;
+  const interpolatedMoment = match.deterministic && !checkpointReady
+    ? historicalTimelineMoment(pack, observation)
+    : null;
+  const resolvedMoment = moment ?? interpolatedMoment;
+  const interpolatedReady = Boolean(interpolatedMoment);
+  const deterministicReady = match.deterministic && Boolean(resolvedMoment);
   const mode = deterministicReady
     ? "precollected_event_replay"
     : match.exactEvidence
       ? "precollected_event_pending"
       : "illustrative_sport_template";
-  const modelProbability = deterministicReady ? moment.model_probability : null;
-  const marketProbability = deterministicReady ? moment.market_probability : null;
+  const modelProbability = deterministicReady ? resolvedMoment.model_probability : null;
+  const marketProbability = deterministicReady ? resolvedMoment.market_probability : null;
   const gap = deterministicReady
     ? Number(((modelProbability - marketProbability) * 100).toFixed(1))
     : null;
-  const playback = deterministicReady && selection.status === "ready"
+  const checkpointPlayback = deterministicReady && !interpolatedReady && selection.status === "ready"
     ? getDemoPlaybackTarget(pack.id, moment.id)
     : null;
+  const playback = checkpointPlayback ??
+    (match.exactEvidence && match.confidence >= MIN_STREAM_SWITCH_CONFIDENCE
+      ? approximatePlaybackTarget(pack, observation)
+      : null);
 
   return {
     mode,
@@ -398,11 +547,11 @@ export function selectDemoIntelligence(observation, { previous = null } = {}) {
     detected_event: observation?.event_name || observation?.event_identity || "Recognized broadcast",
     match_basis: match.basis,
     match_confidence: match.confidence,
-    checkpoint_status: deterministicReady ? selection.status : "pending",
+    checkpoint_status: deterministicReady ? (interpolatedReady ? "interpolated" : selection.status) : "pending",
     pending_reason: deterministicReady ? null : match.pendingReason ?? selection.reason,
-    moment_selection_reason: selection.reason,
-    moment_id: moment?.id ?? null,
-    moment_label: moment?.label ?? "Waiting for a stable scoreboard checkpoint",
+    moment_selection_reason: interpolatedReady ? "historical_timeline_interpolation" : selection.reason,
+    moment_id: resolvedMoment?.id ?? null,
+    moment_label: resolvedMoment?.label ?? "Waiting for a stable scoreboard checkpoint",
     moment_index: index,
     moment_count: match.exactEvidence ? pack.moments.length : 0,
     moment_match_score: Number(score.toFixed(2)),
@@ -418,7 +567,7 @@ export function selectDemoIntelligence(observation, { previous = null } = {}) {
       : [],
     focus,
     evidence: match.exactEvidence
-      ? (moment?.evidence ?? []).map((item) => ({ ...item, status: "ready" }))
+      ? (resolvedMoment?.evidence ?? []).map((item) => ({ ...item, status: "ready" }))
       : [],
     research: match.exactEvidence
       ? (pack.research ?? []).map((item) => ({
@@ -431,8 +580,8 @@ export function selectDemoIntelligence(observation, { previous = null } = {}) {
       : [],
     market: deterministicReady
       ? {
-          question: template(moment.market_question, focus),
-          outcome: template(moment.outcome, focus),
+          question: template(resolvedMoment.market_question, focus),
+          outcome: template(resolvedMoment.outcome, focus),
           model_probability: modelProbability,
           market_probability: marketProbability,
           gap_percentage_points: gap,
@@ -441,19 +590,20 @@ export function selectDemoIntelligence(observation, { previous = null } = {}) {
         }
       : null,
     confidence: deterministicReady
-      ? Math.min(Number(moment.confidence ?? 0), match.confidence)
+      ? Math.min(Number(resolvedMoment.confidence ?? 0), match.confidence)
       : match.confidence,
-    key_factors: (moment?.key_factors ?? []).map((factor) => template(factor, focus)),
-    what_changed: template(moment?.what_changed, focus),
-    next_probability_trigger: template(moment?.next_trigger, focus),
+    key_factors: (resolvedMoment?.key_factors ?? []).map((factor) => template(factor, focus)),
+    what_changed: template(resolvedMoment?.what_changed, focus),
+    next_probability_trigger: template(resolvedMoment?.next_trigger, focus),
     summary: deterministicReady
-      ? template(moment.summary, focus)
+      ? template(resolvedMoment.summary, focus)
       : "Event candidate identified. Waiting for a stable score, phase, or clock before loading replay probabilities.",
-    alternate_markets: (moment?.alternate_markets ?? []).map((market) => ({
+    alternate_markets: (resolvedMoment?.alternate_markets ?? []).map((market) => ({
       ...market,
       question: template(market.question, focus),
       outcome: template(market.outcome, focus),
     })),
+    timeline_interpolation: interpolatedMoment?.timeline_interpolation ?? null,
     disclosure: pack.disclosure,
   };
 }

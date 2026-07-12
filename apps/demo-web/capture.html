@@ -354,7 +354,7 @@
   /* ── Team intel side feed (additive): streams cited player facts for the identified event ── */
   .team-intel { display: none; }
   body.running .team-intel:not([hidden]) {
-    position: absolute; z-index: 4; top: 1rem; bottom: 1rem; left: 1rem;
+    position: absolute; z-index: 4; top: 3.2rem; bottom: 1rem; left: 1rem; /* below the program-status pill */
     display: flex; width: clamp(13.5rem, 19vw, 17rem); flex-direction: column; gap: .55rem; padding: .8rem;
     border: 1px solid rgba(211,239,255,.26); border-radius: 1rem;
     background: linear-gradient(160deg, rgba(10,20,44,.66), rgba(14,26,54,.5));
@@ -1589,7 +1589,7 @@ const TEAM_INTEL = {
       ] },
     ],
   },
-  "nba-2026-bos-nyk": {
+  "nba-celtics-knicks-2026": {
     label: "Celtics at Knicks · 2025–26",
     teams: [
       { team: "BOSTON", facts: [
@@ -1645,8 +1645,10 @@ const TEAM_INTEL = {
 };
 const TEAM_INTEL_ALIASES = {
   "soccer": "world-cup-2022-final", "worldcup": "world-cup-2022-final", "world-cup": "world-cup-2022-final", "arg-fra": "world-cup-2022-final",
-  "nba": "nba-finals-2016-game-7", "basketball": "nba-finals-2016-game-7",
-  "bos-nyk": "nba-2026-bos-nyk", "celtics-knicks": "nba-2026-bos-nyk", "nba_2026_07_11_bos_nyk": "nba-2026-bos-nyk",
+  "nba": "nba-celtics-knicks-2026", "basketball": "nba-celtics-knicks-2026",
+  "bos-nyk": "nba-celtics-knicks-2026", "celtics-knicks": "nba-celtics-knicks-2026",
+  "nba-2026-bos-nyk": "nba-celtics-knicks-2026", "nba_2026_07_11_bos_nyk": "nba-celtics-knicks-2026",
+  "cavs-warriors": "nba-finals-2016-game-7", "nba-2016": "nba-finals-2016-game-7",
   "nfl": "super-bowl-li", "football": "super-bowl-li", "superbowl": "super-bowl-li", "super-bowl": "super-bowl-li",
   "ufc": "ufc-229", "mma": "ufc-229", "khabib-mcgregor": "ufc-229",
 };

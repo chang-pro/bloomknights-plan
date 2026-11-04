@@ -13,7 +13,7 @@
 
 ---
 
-BloomKnights turns camera-enabled glasses into a hands-free interface for sports prediction markets. The user simply looks at a television or laptop. The system recognizes the sport, selects the matching event, loads a synchronized local replay, and presents a concise model-versus-market comparison with supporting research.
+BloomKnights turns camera enabled glasses into a hands-free interface for sports prediction markets. The user simply looks at a television or laptop. The system recognizes the sport, selects the matching event, loads a synchronized local replay, and presents a concise model-versus-market comparison with supporting research.
 
 This repository is the complete hackathon implementation: Meta Ray-Ban capture, WebRTC transport, Gemini vision classification, four historical event packs, local replay switching, prediction timelines, WebGPU player tracking, and the liquid-glass presentation layer.
 
